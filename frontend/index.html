@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — Product Catalogue</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Shopfront</a>
+  </header>
+
+  <main>
+    <h1>All products</h1>
+
+    <form id="filters" class="filters">
+      <label>Search
+        <input type="search" id="q" placeholder="Name or description">
+      </label>
+      <label>Category
+        <select id="category"><option value="">All categories</option></select>
+      </label>
+      <label>Min price
+        <input type="number" id="min_price" min="0" step="1" placeholder="0">
+      </label>
+      <label>Max price
+        <input type="number" id="max_price" min="0" step="1" placeholder="Any">
+      </label>
+      <button type="button" id="reset">Clear filters</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="grid" class="grid" aria-label="Products"></section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>initListPage();</script>
+</body>
+</html>
