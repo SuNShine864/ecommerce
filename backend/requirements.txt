@@ -1,2 +1,6 @@
 fastapi
 uvicorn
+alembic
+PyJWT
+bcrypt
+prometheus-client

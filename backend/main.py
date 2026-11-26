@@ -1,11 +1,52 @@
+import os
+import sqlite3
+import logging
+
+from fastapi import Request
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+import metrics
+from logging_config import setup_logging
+from observability import observability_middleware
+
+setup_logging()
+
 from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, HTTPException,Query
 from fastapi.staticfiles import StaticFiles
+from auth import router as auth_router
+from cart import router as cart_router
 from db import get_conn
+
 app=FastAPI(title="Product Catalogue API")
+
+app.include_router(auth_router)
+app.include_router(cart_router)
+
+app.middleware("http")(observability_middleware)
+
+@app.exception_handler(sqlite3.Error)
+async def handle_db_error(request: Request, exc: sqlite3.Error):
+    metrics.DB_ERRORS.inc()
+    logging.getLogger("app.db").error("database_error", exc_info=exc,
+                                      extra={"error_type": type(exc).__name__})
+    return JSONResponse(status_code=500, content={"detail": "Database error"})
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# Failure-demo endpoints exist only when explicitly enabled.
+if os.environ.get("ENABLE_DEBUG_ENDPOINTS") == "1":
+    from debug import router as debug_router
+    app.include_router(debug_router)
+
 BASE_SELECT = """
-    SELECT p.id,p.name, p.description,p.price,p.image_url,
+    SELECT p.id,p.name, p.description,p.price,p.image_url,p.stock,
         c.name AS category
     FROM products p JOIN categories c ON c.id = p.category_id
 """ 

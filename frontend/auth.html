@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in — Shopfront</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/">Shopfront</a></header>
+  <main class="narrow">
+    <h1 id="title">Log in</h1>
+    <form id="auth-form" class="stack">
+      <label>Email
+        <input type="email" id="email" required autocomplete="email">
+      </label>
+      <label>Password (8 characters or more)
+        <input type="password" id="password" required minlength="8" maxlength="72" autocomplete="current-password">
+      </label>
+      <button type="submit" id="submit" class="primary">Log in</button>
+    </form>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p><span id="switch-text">New here?</span>
+       <button type="button" id="switch" class="link">Create an account</button></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    let mode = "login";
+    const params = new URLSearchParams(location.search);
+    let next = params.get("next") || "/";
+    if (!next.startsWith("/") || next.startsWith("//")) next = "/";   // block open redirects
+
+    function setMode(m) {
+      mode = m;
+      const login = m === "login";
+      $("title").textContent = login ? "Log in" : "Create account";
+      $("submit").textContent = login ? "Log in" : "Create account";
+      $("switch-text").textContent = login ? "New here?" : "Already registered?";
+      $("switch").textContent = login ? "Create an account" : "Log in";
+      $("password").autocomplete = login ? "current-password" : "new-password";
+      $("status").textContent = "";
+    }
+    $("switch").addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
+
+    $("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/auth/" + mode, {
+          method: "POST",
+          body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }),
+        });
+        location.href = next;
+      } catch (err) {
+        $("status").textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

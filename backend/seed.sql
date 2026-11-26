@@ -5,4 +5,4 @@ INSERT INTO products(name, description, price, image_url,category_id) VALUES
 ('Python Crash Course', 'Hands-on introduction to programming with Python.', 799.00, '/images/python.jpg', 2),
 ('Clean Code', 'A handbook of agile software craftsmanship.', 899.00, '/images/software.jpg', 2),
 ('Cotton T-Shirt', 'Soft, breathable everyday t-shirt.', 499.00, '/images/tshirt.jpg', 3),
-('Denim Jacket', 'Classic fit denim jacket.', 2199.00, '/images/denim_jacket.jpg', 3);
+('Denim Jacket', 'Classic fit denim jacket.', 2199.00, '/images/denim_jacket.jpg', 3,0);

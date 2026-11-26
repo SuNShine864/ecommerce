@@ -1,0 +1,85 @@
+{
+  "title": "Shopfront monitoring",
+  "uid": "shopfront-monitoring",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "API requests",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(http_requests_total{endpoint!=\"static_or_unmatched\"}) or vector(0)" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "5xx server errors",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(http_request_errors_total{status=~\"5..\"}) or vector(0)" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Failed logins",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(auth_events_total{event=\"login\",result=\"failure\"}) or vector(0)" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Units added to carts",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(cart_items_added_total) or vector(0)" }]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Database errors",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(db_errors_total) or vector(0)" }]
+    },
+    {
+      "id": 6, "type": "stat", "title": "Unhandled exceptions",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(unhandled_exceptions_total) or vector(0)" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Request volume (req/s by endpoint)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{method}} {{endpoint}}",
+        "expr": "sum by (method, endpoint) (rate(http_requests_total{endpoint!=\"static_or_unmatched\"}[1m]))" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Request latency (p50 / p95 / p99)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "p50",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{endpoint!=\"static_or_unmatched\"}[1m])))" },
+        { "refId": "B", "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{endpoint!=\"static_or_unmatched\"}[1m])))" },
+        { "refId": "C", "legendFormat": "p99",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{endpoint!=\"static_or_unmatched\"}[1m])))" }
+      ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "HTTP errors by status code (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{status}}",
+        "expr": "sum by (status) (rate(http_request_errors_total{endpoint!=\"static_or_unmatched\"}[1m]))" }]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Cart operations (ops/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{operation}}",
+        "expr": "sum by (operation) (rate(cart_operations_total[1m]))" }]
+    }
+  ]
+}

@@ -13,8 +13,10 @@ function esc(s) {
 }
 
 // fetch wrapper: turns non-2xx responses into thrown errors with the server's message.
-async function api(path) {
-  const res = await fetch(API + path);
+async function api(path, options = {}) {
+  const opts = { credentials: "same-origin", ...options };
+  if (opts.body) opts.headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const res = await fetch(API + path, opts);
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
@@ -106,16 +108,14 @@ function initListPage() {
 async function initDetailPage() {
   const status = $("status");
   const id = new URLSearchParams(location.search).get("id");
-  if (!id) {
-    status.textContent = "No product selected.";
-    return;
-  }
+  if (!id) { status.textContent = "No product selected."; return; }
 
   status.textContent = "Loading…";
   try {
     const p = await api("/products/" + encodeURIComponent(id));
     document.title = `${p.name} — Shopfront`;
     status.textContent = "";
+    const inStock = p.stock > 0;
     $("detail").innerHTML = `
       <img src="${esc(p.image_url)}" alt="${esc(p.name)}">
       <div class="detail-info">
@@ -123,8 +123,55 @@ async function initDetailPage() {
         <h1>${esc(p.name)}</h1>
         <p class="price big">${formatPrice(p.price)}</p>
         <p>${esc(p.description)}</p>
+        <p class="muted">${inStock ? p.stock + " in stock" : "Out of stock"}</p>
+        <div class="buy">
+          <input type="number" id="qty" min="1" max="${p.stock}" value="1" ${inStock ? "" : "disabled"}>
+          <button type="button" id="add" class="primary" ${inStock ? "" : "disabled"}>Add to cart</button>
+        </div>
+        <p id="buy-msg" class="status" role="status"></p>
       </div>`;
+
+    $("add").addEventListener("click", async () => {
+      const msg = $("buy-msg");
+      try {
+        const cart = await api("/cart/items", {
+          method: "POST",
+          body: JSON.stringify({ product_id: p.id, quantity: Number($("qty").value) }),
+        });
+        msg.innerHTML = `Added. <a href="cart.html">View cart (${cart.item_count})</a>`;
+      } catch (e) {
+        if (e.status === 401) {
+          location.href = "auth.html?next=" + encodeURIComponent(location.pathname + location.search);
+        } else {
+          msg.textContent = e.message;
+        }
+      }
+    });
   } catch (e) {
     status.textContent = e.status === 404 ? "This product doesn't exist." : e.message;
   }
 }
+
+
+/* Nav pages */
+async function renderNav() {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const nav = document.createElement("nav");
+  nav.className = "nav";
+  try {
+    const me = await api("/auth/me");
+    nav.innerHTML = `<a href="cart.html">Cart</a>
+      <span class="muted">${esc(me.email)}</span>
+      <button type="button" id="logout">Log out</button>`;
+    header.appendChild(nav);
+    $("logout").addEventListener("click", async () => {
+      await api("/auth/logout", { method: "POST" });
+      location.href = "/";
+    });
+  } catch (_) {   // a 401 here just means "not logged in"
+    nav.innerHTML = `<a href="auth.html">Log in</a>`;
+    header.appendChild(nav);
+  }
+}
+document.addEventListener("DOMContentLoaded", renderNav);
